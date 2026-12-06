@@ -81,7 +81,7 @@ jobs:
           mv docs/api.html "$RUNNER_TEMP/old-api.html"
           mv docs/defaults.html "$RUNNER_TEMP/old-defaults.html"
           node website.js
-          node -e 'const fs = require("fs"), assert = require("assert"); const guide = fs.readFileSync("docs/guide.html", "utf8"), api = fs.readFileSync("docs/api.html", "utf8"), defaults = fs.readFileSync("docs/defaults.html", "utf8"); assert(/Schemas/i.test(guide) && /hljs-/.test(guide)); assert(/mongoose/i.test(api)); assert(/Defaults/.test(defaults) && /<p[ >]/.test(defaults));'
+          node -e 'const fs = require("fs"), assert = require("assert"); const guide = fs.readFileSync("docs/guide.html", "utf8"), api = fs.readFileSync("docs/api.html", "utf8"), defaults = fs.readFileSync("docs/defaults.html", "utf8"); assert(/Schemas/i.test(guide) && /hljs-/.test(guide)); assert(/mongoose/i.test(api)); assert(/Defaults/.test(defaults) && /<p[ >]/.test(defaults)); const $ = require("cheerio").load(defaults); const examples = $("pre").toArray().map(el => $(el).text()); const example = examples.find(text => text.includes("Axl Rose") && text.includes("Person.find")); assert(example && !example.includes("done();") && !example.includes("acquit:ignore"));'
   root-audit:
     runs-on: ubuntu-22.04
     steps:
