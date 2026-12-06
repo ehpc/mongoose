@@ -22,7 +22,8 @@ function check(mongoose) {
     const page = await browser.newPage();
     await page.goto("about:blank");
     await page.addScriptTag({ path: bundle });
-    const result = await page.evaluate(check);
+    const mongoose = await page.evaluateHandle(function() { return window.mongoose; });
+    const result = await page.evaluate(check, mongoose);
     assert.deepStrictEqual(result, { valid: true, errors: ["age", "name"] });
   } finally {
     await browser.close();
