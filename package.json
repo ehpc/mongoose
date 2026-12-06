@@ -32,7 +32,8 @@
     "sift": "7.0.1"
   },
   "overrides": {
-    "mocha": { "glob": "^14.0.6", "minimatch": "^11.0.5", "diff": "^9.0.0", "serialize-javascript": "^7.1.3" }
+    "node-static": { "optimist": { "minimist": "0.2.4" } },
+    "mocha": { "glob": "^14.0.6", "minimatch": "^11.0.10", "diff": "^9.0.0", "serialize-javascript": "^7.1.3" }
   },
   "devDependencies": {
     "acquit": "1.x",
