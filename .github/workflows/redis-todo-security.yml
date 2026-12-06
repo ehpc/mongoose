@@ -65,6 +65,20 @@ jobs:
       - run: ./node_modules/.bin/mocha --exit test/model.update.test.js --grep 'update handles casting with mongoose-long'
       - run: ./node_modules/.bin/mocha --exit test/model.findOneAndUpdate.test.js --grep 'avoids edge case with middleware cloning buffers|setting subtype when saving'
       - run: node -e 'const assert = require("assert"), validator = require("validator"), uuid = require("uuid"); const id = uuid.v4(); assert(validator.isUUID(id)); assert(validator.isEmail("person@example.com")); assert(!validator.isEmail("invalid")); assert.strictEqual(uuid.stringify(uuid.parse(id)), id);'
+  root-node4:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --ignore-scripts --no-audit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '4.9.1'
+      - run: ./node_modules/.bin/mocha --exit test/document.unit.test.js test/helpers/schema.getPath.test.js
   docs-build:
     runs-on: ubuntu-22.04
     steps:
