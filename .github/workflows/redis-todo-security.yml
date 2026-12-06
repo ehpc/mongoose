@@ -171,7 +171,11 @@ jobs:
           grep -q 'Parsing error' "$RUNNER_TEMP/eslint-invalid.log"
   topology-consumers:
     runs-on: ubuntu-22.04
-    timeout-minutes: 3
+    timeout-minutes: 2
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [single, repl, sharded]
     services:
       mongo:
         image: mongo:6.0
@@ -191,10 +195,11 @@ jobs:
           MONGO_CONTAINER: ${{ job.services.mongo.id }}
           TOPO_MONGOD: ${{ runner.temp }}/mongod
           TOPO_MONGOS: ${{ runner.temp }}/mongos
+          TOPO_MODE: ${{ matrix.mode }}
         run: |
           docker cp "$MONGO_CONTAINER:/usr/bin/mongod" "$TOPO_MONGOD"
           docker cp "$MONGO_CONTAINER:/usr/bin/mongos" "$TOPO_MONGOS"
-          timeout 120s node .github/scripts/topology-consumers.js
+          timeout 40s node .github/scripts/topology-consumers.js "$TOPO_MODE"
   root-audit:
     runs-on: ubuntu-22.04
     steps:
