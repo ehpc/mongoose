@@ -115,7 +115,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.23.5'
       - run: npm install --ignore-scripts --no-audit
       - run: ./node_modules/.bin/mocha --require ./ --exit test/browser.test.js test/webpack.test.js
       - run: npm run build-browser
