@@ -33,6 +33,6 @@
   "devDependencies": {
     "morgan": "^1.9.1",
     "snazzy": "^8.0.0",
-    "standard": "^13.0.2"
+    "standard": "^17.1.2"
   }
 }
