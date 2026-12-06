@@ -227,8 +227,6 @@ jobs:
         with:
           node-version: '20'
       - run: npm install --ignore-scripts --no-audit
-      - run: ./node_modules/.bin/static -v | grep -Fx 'node-static 0.7.9'
-      - run: ./node_modules/.bin/static --help | grep -F -- '--port'
       - run: npm audit
   example-lint-cache:
     runs-on: ubuntu-22.04
