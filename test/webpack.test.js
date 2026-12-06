@@ -33,8 +33,9 @@ describe('webpack', function() {
         ]
       },
       resolve: {
-        fallback: { dns: false, fs: false, module: false, net: false, tls: false }
+        fallback: { assert: require.resolve('assert/'), buffer: require.resolve('buffer/'), dns: false, fs: false, module: false, net: false, tls: false, util: require.resolve('util/') }
       },
+      plugins: [new webpack.ProvidePlugin({ Buffer: ['buffer', 'Buffer'], process: 'process/browser' })],
       target: ['web', 'es5'],
       mode: 'production'
     };
