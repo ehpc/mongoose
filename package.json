@@ -33,6 +33,7 @@
   },
   "overrides": {
     "eslint": { "file-entry-cache": { ".": "^8.0.0", "flat-cache": { "flatted": "^3.4.2" } } },
+    "mongodb-topology-manager": { "rimraf": { ".": "^6.1.4", "glob": { ".": "^14.0.6", "minimatch": "^11.0.10" } } },
     "node-static": { "optimist": { "minimist": "0.2.4" } },
     "mocha": { "glob": "^14.0.6", "minimatch": "^11.0.10", "diff": "^9.0.0", "serialize-javascript": "^7.1.3" }
   },

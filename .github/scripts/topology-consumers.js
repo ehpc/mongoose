@@ -7,7 +7,7 @@ const os = require("os");
 const path = require("path");
 const MongoClient = require("mongodb").MongoClient;
 const topology = require("mongodb-topology-manager");
-const root = fs.mkdtempSync(path.join(os.tmpdir(), "mongoose-topology-"));
+const root = fs.mkdtempSync(path.join(os.tmpdir(), "mongoose-{topology}-"));
 const mongod = process.env.TOPO_MONGOD;
 const mongos = process.env.TOPO_MONGOS;
 
@@ -39,7 +39,14 @@ async function ping(uri) {
     const singlePort = await freePort();
     const single = new topology.Server(mongod, options(singlePort, "single"));
     try {
+      fs.writeFileSync(path.join(single.options.dbpath, "old-data"), "old");
+      const keep = path.join(root, "keep");
+      fs.writeFileSync(keep, "keep");
       await single.purge();
+      assert(!fs.existsSync(path.join(single.options.dbpath, "old-data")));
+      assert.equal(fs.readFileSync(keep, "utf8"), "keep");
+      await single.purge();
+      assert(fs.existsSync(single.options.dbpath));
       await single.start();
       await ping("mongodb://127.0.0.1:" + singlePort);
     } finally { await single.stop(); }
