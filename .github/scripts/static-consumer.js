@@ -25,7 +25,7 @@ function request(method, pathname, headers) {
       res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString() }));
     });
     req.setTimeout(5000, () => req.destroy(new Error("Static request timed out")));
-    req.on("error", reject);
+    req.on("error", err => { err.message = method + " " + pathname + ": " + err.message + "; server: " + output; reject(err); });
     req.end();
   });
 }
