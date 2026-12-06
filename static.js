@@ -124,8 +124,9 @@ function directoryFallback(req, res, pathname, directory) {
   });
 }
 
-http.createServer(function(req, res) {
-  if (req.url === "/favicon.ico") {
+function startStaticServer(omitFavicon) {
+  const server = http.createServer(function(req, res) {
+  if (omitFavicon && req.url === "/favicon.ico") {
     req.destroy();
     res.statusCode = 204;
     return res.end();
@@ -144,6 +145,10 @@ http.createServer(function(req, res) {
     if (err) return end(res, err.statusCode || 500);
     directoryFallback(req, res, pathname, file);
   });
-}).listen(8088);
+  }).listen(8088);
+  console.error(omitFavicon ? "now listening on http://localhost:8088" : "now listening on localhost:8088");
+  return server;
+}
 
-console.error("now listening on http://localhost:8088");
+module.exports = startStaticServer;
+if (require.main === module) startStaticServer(true);

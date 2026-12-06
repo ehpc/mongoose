@@ -216,7 +216,12 @@ jobs:
         with:
           node-version: '22.23.5'
       - run: npm install --ignore-scripts --no-audit
-      - run: node .github/scripts/static-consumer.js
+      - name: Exercise current and historical static entrypoints
+        run: |
+          node .github/scripts/static-consumer.js static.js
+          for entry in docs/3.0.x/static.js docs/3.1.x/static.js docs/3.2.x/static.js docs/3.3.x/static.js docs/3.4.x/static.js docs/3.5.x/static.js; do
+            node .github/scripts/static-consumer.js "$entry"
+          done
   root-audit:
     runs-on: ubuntu-22.04
     steps:
