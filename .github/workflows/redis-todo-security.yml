@@ -92,6 +92,14 @@ jobs:
       - run: node "$RUNNER_TEMP/mocha5/node_modules/mocha/bin/mocha" --reporter dot --ui bdd --exit test/document.unit.test.js test/helpers/schema.getPath.test.js
   docs-build:
     runs-on: ubuntu-22.04
+    services:
+      mongo:
+        image: mongo:6.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval \"db.adminCommand({ping:1})\""
+          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -107,6 +115,11 @@ jobs:
           mv docs/defaults.html "$RUNNER_TEMP/old-defaults.html"
           node website.js
           node -e 'const fs = require("fs"), assert = require("assert"); const guide = fs.readFileSync("docs/guide.html", "utf8"), api = fs.readFileSync("docs/api.html", "utf8"), defaults = fs.readFileSync("docs/defaults.html", "utf8"); assert(/Schemas/i.test(guide) && /hljs-/.test(guide)); assert(/mongoose/i.test(api)); assert(/Defaults/.test(defaults) && /<p[ >]/.test(defaults)); const $ = require("cheerio").load(defaults); const examples = $("pre").toArray().map(el => $(el).text()); const example = examples.find(text => text.includes("Axl Rose") && text.includes("Person.find")); assert(example && !example.includes("done();") && !example.includes("acquit:ignore"));'
+      - name: Exercise documentation index against isolated MongoDB
+        run: |
+          printf "module.exports = { uri: 'mongodb://127.0.0.1:27017' };\n" > .config.js
+          timeout 60s node docs/search.js > "$RUNNER_TEMP/search-index.log" 2>&1
+          node -e 'const assert = require("assert"), mongoose = require("./"); (async () => { await mongoose.connect("mongodb://127.0.0.1:27017", { useNewUrlParser: true, useUnifiedTopology: true, dbName: "mongoose" }); const doc = await mongoose.connection.db.collection("Content").findOne({ url: "/guide.html#definition" }); assert(doc); assert.strictEqual(doc.title, "Schemas: Defining your schema"); assert(/Schema/.test(doc.body)); await mongoose.disconnect(); })().catch(err => { console.error(err); process.exitCode = 1; });'
   browser-build:
     runs-on: ubuntu-22.04
     steps:
