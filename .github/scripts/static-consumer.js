@@ -26,6 +26,8 @@ fs.mkdirSync(path.join(root, "manifest-link"));
 fs.writeFileSync(path.join(outside, "index.json"), JSON.stringify({ files: [] }));
 fs.symlinkSync(path.join(outside, "index.json"), path.join(root, "manifest-link", "index.json"));
 fs.mkdirSync(path.join(root, "escape"));
+fs.mkdirSync(path.join(root, "bad-bundle"));
+fs.writeFileSync(path.join(root, "bad-bundle", "index.json"), JSON.stringify({ files: [String.fromCharCode(0)] }));
 fs.writeFileSync(path.join(root, "escape", "index.json"), JSON.stringify({ files: ["../../" + path.basename(outside) + "/secret.txt"] }));
 fs.mkdirSync(path.join(root, "single"));
 fs.writeFileSync(path.join(root, "single", "index.json"), JSON.stringify({ files: ["one.txt"] }));
@@ -89,6 +91,7 @@ function request(method, pathname, headers) {
     assert([403, 404].includes(escaped.status));
     assert(!escaped.body.includes("outside-secret"));
     assert.equal((await request("GET", "/escape")).status, 403);
+    assert.equal((await request("GET", "/bad-bundle")).status, 400);
     assert.equal((await request("GET", "/leak.txt")).status, 403);
     assert.equal((await request("GET", "/linked.txt")).body, "hello world");
     assert.equal((await request("GET", "/index-link/")).status, 403);

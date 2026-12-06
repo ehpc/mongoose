@@ -7,6 +7,7 @@ const url = require("url");
 const mime = require("mime-types");
 const serveStatic = require("serve-static");
 const root = fs.realpathSync(process.cwd());
+const nul = String.fromCharCode(0);
 const serve = serveStatic(root, {
   dotfiles: "allow",
   redirect: false,
@@ -30,7 +31,7 @@ function streamBundle(req, res, directory, files) {
   let failed = false;
   if (!pending) return sendBundle(req, res, []);
   files.forEach(function(file, index) {
-    if (typeof file !== "string") {
+    if (typeof file !== "string" || file.indexOf(nul) !== -1) {
       if (!failed) { failed = true; end(res, 400); }
       return;
     }
@@ -137,7 +138,7 @@ function startStaticServer(omitFavicon) {
   }
   let pathname;
   try { pathname = decodeURIComponent(url.parse(req.url).pathname); } catch (err) { return end(res, 400); }
-  if (pathname.indexOf("\0") !== -1) return end(res, 400);
+  if (pathname.indexOf(nul) !== -1) return end(res, 400);
   const file = path.resolve(root, "." + pathname);
   if (!insideRoot(file)) return end(res, 403);
   const method = req.method;
