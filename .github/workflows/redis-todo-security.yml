@@ -62,6 +62,7 @@ jobs:
       - run: ./node_modules/.bin/mocha --exit test/document.unit.test.js test/helpers/schema.getPath.test.js
       - run: ./node_modules/.bin/mocha --exit test/query.test.js --grep 'Query (select|where)'
       - run: ./node_modules/.bin/mocha --exit test/document.test.js --grep 'using validator.isEmail|supports validator.isUUID|buffers with subtypes as ids'
+      - run: ./node_modules/.bin/mocha --exit test/model.update.test.js --grep 'update handles casting with mongoose-long'
       - run: ./node_modules/.bin/mocha --exit test/model.findOneAndUpdate.test.js --grep 'avoids edge case with middleware cloning buffers|setting subtype when saving'
       - run: node -e 'const assert = require("assert"), validator = require("validator"), uuid = require("uuid"); const id = uuid.v4(); assert(validator.isUUID(id)); assert(validator.isEmail("person@example.com")); assert(!validator.isEmail("invalid")); assert.strictEqual(uuid.stringify(uuid.parse(id)), id);'
   docs-build:
