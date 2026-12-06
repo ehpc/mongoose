@@ -33,7 +33,7 @@
   },
   "devDependencies": {
     "acquit": "1.x",
-    "acquit-ignore": "0.1.x",
+    "acquit-ignore": "0.2.2",
     "acquit-require": "0.1.x",
     "async": "2.6.4",
     "babel-loader": "7.1.4",
