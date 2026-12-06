@@ -4,6 +4,8 @@ on:
     paths:
       - 'examples/redis-todo/**'
       - 'package.json'
+      - 'website.js'
+      - 'docs/**'
       - 'test/document.unit.test.js'
       - 'test/helpers/schema.getPath.test.js'
       - 'test/query.test.js'
@@ -59,6 +61,23 @@ jobs:
       - run: npm install --ignore-scripts --no-audit
       - run: ./node_modules/.bin/mocha --exit test/document.unit.test.js test/helpers/schema.getPath.test.js
       - run: ./node_modules/.bin/mocha --exit test/query.test.js --grep 'Query (select|where)'
+  docs-build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --ignore-scripts --no-audit
+      - name: Render real documentation without publishing
+        run: |
+          mv docs/guide.html "$RUNNER_TEMP/old-guide.html"
+          mv docs/api.html "$RUNNER_TEMP/old-api.html"
+          mv docs/defaults.html "$RUNNER_TEMP/old-defaults.html"
+          node website.js
+          node -e 'const fs = require("fs"), assert = require("assert"); const guide = fs.readFileSync("docs/guide.html", "utf8"), api = fs.readFileSync("docs/api.html", "utf8"), defaults = fs.readFileSync("docs/defaults.html", "utf8"); assert(/Schemas/i.test(guide) && /hljs-/.test(guide)); assert(/mongoose/i.test(api)); assert(/Defaults/.test(defaults) && /<p[ >]/.test(defaults));'
   root-audit:
     runs-on: ubuntu-22.04
     steps:
