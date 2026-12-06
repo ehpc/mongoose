@@ -23,6 +23,7 @@ on:
       - 'test/document.unit.test.js'
       - 'test/helpers/schema.getPath.test.js'
       - 'test/query.test.js'
+      - '.github/workflows/legacy-matrix.yml'
       - '.github/workflows/redis-todo-security.yml'
 permissions:
   contents: read
