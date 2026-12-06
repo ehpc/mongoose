@@ -15,6 +15,8 @@ on:
       - 'test/browser.test.js'
       - 'test/webpack.test.js'
       - '.github/scripts/browser-bundle-consumer.js'
+      - '.github/scripts/topology-consumers.js'
+      - 'tools/**'
       - 'docs/**'
       - 'test/document.unit.test.js'
       - 'test/helpers/schema.getPath.test.js'
@@ -161,6 +163,32 @@ jobs:
           printf '\nconst invalid = ;\n' >> lib/eslint-security-fixture.js
           if ./node_modules/.bin/eslint --cache --cache-location "$RUNNER_TEMP/eslint-cache" lib/eslint-security-fixture.js > "$RUNNER_TEMP/eslint-invalid.log" 2>&1; then exit 1; fi
           grep -q 'Parsing error' "$RUNNER_TEMP/eslint-invalid.log"
+  topology-consumers:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 3
+    services:
+      mongo:
+        image: mongo:6.0
+        options: >-
+          --health-cmd "mongosh --quiet --eval \"db.adminCommand({ping:1})\""
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - run: npm install --ignore-scripts --no-audit
+      - name: Exercise isolated standalone, replica set and sharded topology
+        env:
+          MONGO_CONTAINER: ${{ job.services.mongo.id }}
+          TOPO_MONGOD: ${{ runner.temp }}/mongod
+          TOPO_MONGOS: ${{ runner.temp }}/mongos
+        run: |
+          docker cp "$MONGO_CONTAINER:/usr/bin/mongod" "$TOPO_MONGOD"
+          docker cp "$MONGO_CONTAINER:/usr/bin/mongos" "$TOPO_MONGOS"
+          timeout 120s node .github/scripts/topology-consumers.js
   root-audit:
     runs-on: ubuntu-22.04
     steps:

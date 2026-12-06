@@ -63,7 +63,7 @@
     "marked": "4.3.0",
     "mocha": "11.7.5",
     "moment": "2.x",
-    "mongodb-topology-manager": "1.0.11",
+    "mongodb-topology-manager": "^2.1.0",
     "mongoose-long": "0.8.0",
     "node-static": "0.7.11",
     "object-sizeof": "1.3.0",
