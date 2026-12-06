@@ -18,6 +18,7 @@ fs.writeFileSync(path.join(root, "bundle", "b.js"), "second();\n");
 const child = spawn(process.execPath, [path.resolve(__dirname, "../../static.js")], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
 let output = "";
 function request(method, pathname, headers) {
+  console.log(method + " " + pathname);
   return new Promise(function(resolve, reject) {
     const req = http.request({ host: "127.0.0.1", port: 8088, path: pathname, method: method, headers: headers }, function(res) {
       const chunks = [];
@@ -25,7 +26,7 @@ function request(method, pathname, headers) {
       res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString() }));
     });
     req.setTimeout(5000, () => req.destroy(new Error("Static request timed out")));
-    req.on("error", err => { err.message = method + " " + pathname + ": " + err.message + "; server: " + output; reject(err); });
+    req.on("error", err => { console.error("Server output:", output); reject(err); });
     req.end();
   });
 }
