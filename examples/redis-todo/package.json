@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "todo app build with express redis mongoose",
   "main": "server.js",
+  "overrides": {
+    "eslint": { "file-entry-cache": { ".": "^8.0.0", "flat-cache": { "flatted": "^3.4.2" } } }
+  },
   "scripts": {
     "start": "node server.js",
     "dev:start": "nodemon server.js",
