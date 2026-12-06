@@ -155,10 +155,11 @@ jobs:
         run: |
           ./node_modules/.bin/eslint --cache --cache-location "$RUNNER_TEMP/eslint-cache" lib/browser.js test/webpack.test.js
           ./node_modules/.bin/eslint --cache --cache-location "$RUNNER_TEMP/eslint-cache" lib/browser.js test/webpack.test.js
-          cp lib/browser.js lib/.eslint-security-fixture.js
-          trap 'rm -f lib/.eslint-security-fixture.js' EXIT
-          printf '\nconst invalid = ;\n' >> lib/.eslint-security-fixture.js
-          if ./node_modules/.bin/eslint lib/.eslint-security-fixture.js > "$RUNNER_TEMP/eslint-invalid.log" 2>&1; then exit 1; fi
+          cp lib/browser.js lib/eslint-security-fixture.js
+          trap 'rm -f lib/eslint-security-fixture.js' EXIT
+          ./node_modules/.bin/eslint --cache --cache-location "$RUNNER_TEMP/eslint-cache" lib/eslint-security-fixture.js
+          printf '\nconst invalid = ;\n' >> lib/eslint-security-fixture.js
+          if ./node_modules/.bin/eslint --cache --cache-location "$RUNNER_TEMP/eslint-cache" lib/eslint-security-fixture.js > "$RUNNER_TEMP/eslint-invalid.log" 2>&1; then exit 1; fi
           grep -q 'Parsing error' "$RUNNER_TEMP/eslint-invalid.log"
   root-audit:
     runs-on: ubuntu-22.04
