@@ -2,7 +2,7 @@
 var fs = require('fs');
 var acquit = require('acquit');
 var hl = require('highlight.js');
-var marked = require('marked');
+var marked = require('marked').marked;
 
 require('acquit-ignore')();
 
@@ -69,13 +69,13 @@ files.forEach(function(file) {
         marked(acquit.trimEachLine(block.comments[last]));
     }
     if (block.code) {
-      b.code = hl.highlight('javascript', b.code).value;
+      b.code = hl.highlight(b.code, { language: 'javascript' }).value;
     }
 
     for (var j = 0; j < block.blocks.length; ++j) {
       var b = block.blocks[j];
       b.identifier = toHtmlIdentifier(acquit.trimEachLine(b.contents));
-      b.contents = marked.inlineLexer(acquit.trimEachLine(b.contents), []);
+      b.contents = marked.parseInline(acquit.trimEachLine(b.contents));
       if (b.comments && b.comments.length) {
         var last = b.comments.length - 1;
         b.comments[last] = marked(acquit.trimEachLine(b.comments[last]));

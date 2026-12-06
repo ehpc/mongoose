@@ -1,0 +1,302 @@
+name: Redis todo security validation
+on:
+  pull_request:
+    paths:
+      - 'examples/redis-todo/**'
+      - 'package.json'
+      - '.mocharc.json'
+      - 'test/mocha.opts'
+      - 'website.js'
+      - 'static.js'
+      - '.github/scripts/static-consumer.js'
+      - 'browser.js'
+      - 'build-browser.js'
+      - 'webpack.base.config.js'
+      - 'webpack.config.js'
+      - 'lib/**'
+      - 'test/browser.test.js'
+      - 'test/webpack.test.js'
+      - '.github/scripts/browser-bundle-consumer.js'
+      - '.github/scripts/topology-consumers.js'
+      - 'tools/**'
+      - 'docs/**'
+      - 'test/document.unit.test.js'
+      - 'test/helpers/schema.getPath.test.js'
+      - 'test/query.test.js'
+      - '.github/workflows/legacy-matrix.yml'
+      - '.github/workflows/redis-todo-security.yml'
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-22.04
+    services:
+      mongo:
+        image: mongo:6.0@sha256:268eb517abcb8a1bb4cf5f290ec2ac37185e78bfb62e7111576bbb3d8b092456
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval \"db.adminCommand({ping:1})\""
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7@sha256:db5f4f7bb77caf012de2902f3b4667ff020a9e6b67e4216a027b58f72ba90eb4
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --ignore-scripts --no-audit
+        working-directory: examples/redis-todo
+      - run: node security.test.js
+        working-directory: examples/redis-todo
+  root-internals:
+    runs-on: ubuntu-22.04
+    services:
+      mongo:
+        image: mongo:6.0@sha256:268eb517abcb8a1bb4cf5f290ec2ac37185e78bfb62e7111576bbb3d8b092456
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval \"db.adminCommand({ping:1})\""
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --ignore-scripts --no-audit
+      - run: ./node_modules/.bin/mocha --exit test/document.unit.test.js test/helpers/schema.getPath.test.js
+      - run: ./node_modules/.bin/mocha --exit test/query.test.js --grep 'Query (select|where)'
+      - run: ./node_modules/.bin/mocha --exit test/document.test.js --grep 'using validator.isEmail|supports validator.isUUID|buffers with subtypes as ids'
+      - run: ./node_modules/.bin/mocha --exit test/model.update.test.js --grep 'update handles casting with mongoose-long'
+      - run: ./node_modules/.bin/mocha --exit test/model.findOneAndUpdate.test.js --grep 'avoids edge case with middleware cloning buffers|setting subtype when saving'
+      - run: node -e 'const assert = require("assert"), validator = require("validator"), uuid = require("uuid"); const id = uuid.v4(); assert(validator.isUUID(id)); assert(validator.isEmail("person@example.com")); assert(!validator.isEmail("invalid")); assert.strictEqual(uuid.stringify(uuid.parse(id)), id);'
+  root-node4:
+    runs-on: ubuntu-22.04
+    services:
+      mongo:
+        image: mongo:6.0@sha256:268eb517abcb8a1bb4cf5f290ec2ac37185e78bfb62e7111576bbb3d8b092456
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval \"db.adminCommand({ping:1})\""
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --ignore-scripts --no-audit
+      - run: npm install --prefix "$RUNNER_TEMP/mocha5" --no-save --ignore-scripts --no-audit mocha@5.2.0
+      - run: npm install --prefix "$RUNNER_TEMP/topology4" --no-save --ignore-scripts --no-audit rimraf@2.7.1
+      - name: Isolate legacy Node 4 test-tool cleanup
+        run: |
+          mkdir -p node_modules/mongodb-topology-manager/node_modules
+          rm -rf node_modules/mongodb-topology-manager/node_modules/rimraf
+          ln -s "$RUNNER_TEMP/topology4/node_modules/rimraf" node_modules/mongodb-topology-manager/node_modules/rimraf
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '4.9.1'
+      - run: node "$RUNNER_TEMP/mocha5/node_modules/mocha/bin/mocha" --reporter dot --ui bdd --exit test/document.unit.test.js test/helpers/schema.getPath.test.js
+  docs-build:
+    runs-on: ubuntu-22.04
+    services:
+      mongo:
+        image: mongo:6.0@sha256:268eb517abcb8a1bb4cf5f290ec2ac37185e78bfb62e7111576bbb3d8b092456
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval \"db.adminCommand({ping:1})\""
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --ignore-scripts --no-audit
+      - name: Render real documentation without publishing
+        run: |
+          mv docs/guide.html "$RUNNER_TEMP/old-guide.html"
+          mv docs/api.html "$RUNNER_TEMP/old-api.html"
+          mv docs/defaults.html "$RUNNER_TEMP/old-defaults.html"
+          node website.js
+          node -e 'const fs = require("fs"), assert = require("assert"); const guide = fs.readFileSync("docs/guide.html", "utf8"), api = fs.readFileSync("docs/api.html", "utf8"), defaults = fs.readFileSync("docs/defaults.html", "utf8"); assert(/Schemas/i.test(guide) && /hljs-/.test(guide)); assert(/mongoose/i.test(api)); assert(/Defaults/.test(defaults) && /<p[ >]/.test(defaults)); const $ = require("cheerio").load(defaults); const examples = $("pre").toArray().map(el => $(el).text()); const example = examples.find(text => text.includes("Axl Rose") && text.includes("Person.find")); assert(example && !example.includes("done();") && !example.includes("acquit:ignore"));'
+      - name: Exercise documentation index against isolated MongoDB
+        run: |
+          printf "module.exports = { uri: 'mongodb://127.0.0.1:27017' };\n" > .config.js
+          timeout 60s node docs/search.js > "$RUNNER_TEMP/search-index.log" 2>&1
+          node -e 'const assert = require("assert"), mongoose = require("./"); (async () => { await mongoose.connect("mongodb://127.0.0.1:27017", { useNewUrlParser: true, useUnifiedTopology: true, dbName: "mongoose" }); const doc = await mongoose.connection.db.collection("Content").findOne({ url: "/guide.html#definition" }); assert(doc); assert.strictEqual(doc.title, "Schemas: Defining your schema"); assert(/Schema/.test(doc.body)); await mongoose.disconnect(); })().catch(err => { console.error(err); process.exitCode = 1; });'
+  browser-build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - run: npm install --ignore-scripts --no-audit
+      - run: ./node_modules/.bin/mocha --require ./ --exit test/browser.test.js test/webpack.test.js
+      - run: npm run build-browser
+      - run: node .github/scripts/browser-bundle-consumer.js
+  lint-consumers:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - run: npm install --ignore-scripts --no-audit
+      - name: Lint actual source and test cached lint
+        run: |
+          ./node_modules/.bin/eslint --cache --cache-location "$RUNNER_TEMP/eslint-cache" lib/browser.js static.js build-browser.js webpack.base.config.js test/webpack.test.js
+          ./node_modules/.bin/eslint --cache --cache-location "$RUNNER_TEMP/eslint-cache" lib/browser.js static.js build-browser.js webpack.base.config.js test/webpack.test.js
+          cp lib/browser.js lib/eslint-security-fixture.js
+          trap 'rm -f lib/eslint-security-fixture.js' EXIT
+          ./node_modules/.bin/eslint --cache --cache-location "$RUNNER_TEMP/eslint-cache" lib/eslint-security-fixture.js
+          printf '\nconst invalid = ;\n' >> lib/eslint-security-fixture.js
+          if ./node_modules/.bin/eslint --cache --cache-location "$RUNNER_TEMP/eslint-cache" lib/eslint-security-fixture.js > "$RUNNER_TEMP/eslint-invalid.log" 2>&1; then exit 1; fi
+          grep -q 'Parsing error' "$RUNNER_TEMP/eslint-invalid.log"
+  topology-consumers:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 2
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [single, repl, sharded]
+    services:
+      mongo:
+        image: mongo:4.2@sha256:e43605102083aca04677b02446d9289ef495b0e97251d298c9840abe1f0256a1
+        options: >-
+          --health-cmd "mongo --quiet --eval \"db.adminCommand({ping:1})\""
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - run: npm install --ignore-scripts --no-audit
+      - name: Exercise isolated standalone, replica set and sharded topology
+        env:
+          MONGO_CONTAINER: ${{ job.services.mongo.id }}
+          TOPO_MONGOD: ${{ runner.temp }}/mongod
+          TOPO_MONGOS: ${{ runner.temp }}/mongos
+          TOPO_MODE: ${{ matrix.mode }}
+        run: |
+          docker cp "$MONGO_CONTAINER:/usr/bin/mongod" "$TOPO_MONGOD"
+          docker cp "$MONGO_CONTAINER:/usr/bin/mongos" "$TOPO_MONGOS"
+          mkdir -p "$RUNNER_TEMP/mongo-libs"
+          docker cp "$MONGO_CONTAINER:/usr/lib/x86_64-linux-gnu/libssl.so.1.1" "$RUNNER_TEMP/mongo-libs/"
+          docker cp "$MONGO_CONTAINER:/usr/lib/x86_64-linux-gnu/libcrypto.so.1.1" "$RUNNER_TEMP/mongo-libs/"
+          export LD_LIBRARY_PATH="$RUNNER_TEMP/mongo-libs"
+          timeout 40s node .github/scripts/topology-consumers.js "$TOPO_MODE"
+  static-consumers:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - run: npm install --ignore-scripts --no-audit
+      - name: Exercise current and historical static entrypoints
+        run: |
+          node .github/scripts/static-consumer.js static.js
+          for entry in docs/3.0.x/static.js docs/3.1.x/static.js docs/3.2.x/static.js docs/3.3.x/static.js docs/3.4.x/static.js docs/3.5.x/static.js; do
+            node .github/scripts/static-consumer.js "$entry"
+          done
+  static-node4:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - run: npm install --ignore-scripts --no-audit --engine-strict
+      - run: echo "NODE_22=$(command -v node)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '4.9.1'
+      - name: Exercise current and historical servers on actual Node 4
+        run: |
+          export STATIC_NODE="$(command -v node)"
+          "$NODE_22" .github/scripts/static-consumer.js static.js
+          "$NODE_22" .github/scripts/static-consumer.js docs/3.0.x/static.js
+  root-audit:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --ignore-scripts --no-audit
+      - run: npm audit
+  example-lint-cache:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - run: npm install --ignore-scripts --no-audit
+        working-directory: examples/redis-todo
+      - name: Exercise actual Standard lint and cache invalidation
+        working-directory: examples/redis-todo
+        env:
+          XDG_CACHE_HOME: ${{ runner.temp }}/example-standard-cache
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import standard from 'standard';
+          const original = await standard.lintFiles(['server.js']);
+          assert(original[0].messages.some(message => message.ruleId === 'semi'));
+          const fixture = 'cache-security-fixture.js';
+          fs.copyFileSync('server.js', fixture);
+          try {
+            const fixed = await standard.lintFiles([fixture], { fix: true });
+            assert.equal(fixed[0].errorCount, 0);
+            const cached = await standard.lintFiles([fixture]);
+            assert.equal(cached[0].errorCount, 0);
+            fs.appendFileSync(fixture, '\nconst invalid = ;\n');
+            const changed = await standard.lintFiles([fixture]);
+            assert(changed[0].messages.some(message => message.fatal));
+          } finally { fs.unlinkSync(fixture); }
+          NODE
+  audit:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --ignore-scripts --no-audit
+        working-directory: examples/redis-todo
+      - run: npm audit
+        working-directory: examples/redis-todo

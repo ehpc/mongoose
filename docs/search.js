@@ -7,11 +7,11 @@ const fs = require('fs');
 const pug = require('pug');
 const mongoose = require('../');
 
-const markdown = require('marked');
+const markdown = require('marked').marked;
 const highlight = require('highlight.js');
 markdown.setOptions({
   highlight: function(code) {
-    return highlight.highlight('JavaScript', code).value;
+    return highlight.highlight(code, { language: 'javascript' }).value;
   }
 });
 

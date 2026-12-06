@@ -7,9 +7,9 @@ const compiler = webpack(config);
 
 console.log('Starting browser build...');
 compiler.run((err, stats) => {
-  if (err) {
-    console.err(stats.toString());
-    console.err('Browser build unsuccessful.');
+  if (err || stats.hasErrors()) {
+    console.error(err || stats.toString({ all: false, errors: true, errorDetails: true }));
+    console.error('Browser build unsuccessful.');
     process.exit(1);
   }
   console.log(stats.toString());
