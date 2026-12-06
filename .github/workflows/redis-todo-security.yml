@@ -7,6 +7,8 @@ on:
       - '.mocharc.json'
       - 'test/mocha.opts'
       - 'website.js'
+      - 'static.js'
+      - '.github/scripts/static-consumer.js'
       - 'browser.js'
       - 'build-browser.js'
       - 'webpack.base.config.js'
@@ -204,6 +206,17 @@ jobs:
           docker cp "$MONGO_CONTAINER:/usr/lib/x86_64-linux-gnu/libcrypto.so.1.1" "$RUNNER_TEMP/mongo-libs/"
           export LD_LIBRARY_PATH="$RUNNER_TEMP/mongo-libs"
           timeout 40s node .github/scripts/topology-consumers.js "$TOPO_MODE"
+  static-consumers:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - run: npm install --ignore-scripts --no-audit
+      - run: node .github/scripts/static-consumer.js
   root-audit:
     runs-on: ubuntu-22.04
     steps:
