@@ -113,12 +113,16 @@ function directoryFallback(req, res, pathname, directory) {
         res.setHeader("Location", encodeURI(pathname) + "/");
         return res.end();
       }
-      fs.readFile(path.join(directory, "index.json"), "utf8", function(readErr, content) {
+      fs.realpath(path.join(directory, "index.json"), function(pathErr, manifest) {
+        if (pathErr) return end(res, 404);
+        if (!insideRoot(manifest)) return end(res, 403);
+        fs.readFile(manifest, "utf8", function(readErr, content) {
         if (readErr) return end(res, 404);
         let index;
         try { index = JSON.parse(content); } catch (parseErr) { return end(res, 400); }
         if (!index || !Array.isArray(index.files)) return end(res, 400);
         streamBundle(req, res, directory, index.files);
+        });
       });
     });
   });
@@ -141,10 +145,24 @@ function startStaticServer(omitFavicon) {
     req.method = "GET";
     res.once("finish", function() { req.method = method; });
   }
-  serve(req, res, function(err) {
-    if (err) return end(res, err.statusCode || 500);
-    directoryFallback(req, res, pathname, file);
+  fs.realpath(file, function(realErr, real) {
+    if (realErr) return end(res, 404);
+    if (!insideRoot(real)) return end(res, 403);
+    fs.stat(real, function(statErr, stat) {
+      if (statErr) return end(res, 404);
+      if (!stat.isDirectory()) return dispatch();
+      fs.realpath(path.join(real, "index.html"), function(indexErr, indexFile) {
+        if (!indexErr && !insideRoot(indexFile)) return end(res, 403);
+        dispatch();
+      });
+    });
   });
+  function dispatch() {
+    serve(req, res, function(err) {
+      if (err) return end(res, err.statusCode || 500);
+      directoryFallback(req, res, pathname, file);
+    });
+  }
   }).listen(8088);
   console.error(omitFavicon ? "now listening on http://localhost:8088" : "now listening on localhost:8088");
   return server;
