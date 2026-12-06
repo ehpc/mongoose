@@ -117,7 +117,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --ignore-scripts --no-audit
-      - run: ./node_modules/.bin/mocha --exit test/browser.test.js test/webpack.test.js
+      - run: ./node_modules/.bin/mocha --require ./ --exit test/browser.test.js test/webpack.test.js
       - run: npm run build-browser
       - run: node .github/scripts/browser-bundle-consumer.js
   root-audit:
