@@ -164,8 +164,8 @@ jobs:
       - run: npm install --ignore-scripts --no-audit
       - name: Lint actual source and test cached lint
         run: |
-          ./node_modules/.bin/eslint --cache --cache-location "$RUNNER_TEMP/eslint-cache" lib/browser.js test/webpack.test.js
-          ./node_modules/.bin/eslint --cache --cache-location "$RUNNER_TEMP/eslint-cache" lib/browser.js test/webpack.test.js
+          ./node_modules/.bin/eslint --cache --cache-location "$RUNNER_TEMP/eslint-cache" lib/browser.js static.js build-browser.js webpack.base.config.js test/webpack.test.js
+          ./node_modules/.bin/eslint --cache --cache-location "$RUNNER_TEMP/eslint-cache" lib/browser.js static.js build-browser.js webpack.base.config.js test/webpack.test.js
           cp lib/browser.js lib/eslint-security-fixture.js
           trap 'rm -f lib/eslint-security-fixture.js' EXIT
           ./node_modules/.bin/eslint --cache --cache-location "$RUNNER_TEMP/eslint-cache" lib/eslint-security-fixture.js
