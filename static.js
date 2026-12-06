@@ -136,6 +136,7 @@ function startStaticServer(omitFavicon) {
     res.statusCode = 204;
     return res.end();
   }
+  req.resume();
   let pathname;
   try { pathname = decodeURIComponent(url.parse(req.url).pathname); } catch (err) { return end(res, 400); }
   if (pathname.indexOf(nul) !== -1) return end(res, 400);
@@ -146,7 +147,6 @@ function startStaticServer(omitFavicon) {
     req.method = "GET";
     res.once("finish", function() { req.method = method; });
   }
-  req.resume();
   fs.realpath(file, function(realErr, real) {
     if (realErr) return end(res, 404);
     if (!insideRoot(real)) return end(res, 403);
