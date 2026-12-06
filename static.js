@@ -146,6 +146,7 @@ function startStaticServer(omitFavicon) {
     req.method = "GET";
     res.once("finish", function() { req.method = method; });
   }
+  req.resume();
   fs.realpath(file, function(realErr, real) {
     if (realErr) return end(res, 404);
     if (!insideRoot(real)) return end(res, 403);

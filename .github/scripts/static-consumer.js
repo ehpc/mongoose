@@ -34,7 +34,7 @@ fs.writeFileSync(path.join(root, "single", "index.json"), JSON.stringify({ files
 fs.writeFileSync(path.join(root, "single", "one.txt"), "abcdef");
 const child = spawn(process.execPath, [path.resolve(process.argv[2] || path.join(__dirname, "../../static.js"))], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
 let output = "";
-function request(method, pathname, headers) {
+function request(method, pathname, headers, body) {
   console.log(method + " " + pathname);
   return new Promise(function(resolve, reject) {
     const req = http.request({ host: "127.0.0.1", port: 8088, path: pathname, method: method, headers: headers }, function(res) {
@@ -44,7 +44,7 @@ function request(method, pathname, headers) {
     });
     req.setTimeout(5000, () => req.destroy(new Error("Static request timed out")));
     req.on("error", err => { console.error("Server output:", output); reject(err); });
-    req.end();
+    req.end(body);
   });
 }
 (async function() {
@@ -98,7 +98,7 @@ function request(method, pathname, headers) {
     assert.equal((await request("GET", "/manifest-link")).status, 403);
     assert.equal((await request("GET", "/%00")).status, 400);
     assert.equal((await request("GET", "/hello.txt")).body, "hello world");
-    assert.equal((await request("POST", "/hello.txt")).body, "hello world");
+    assert.equal((await request("POST", "/hello.txt", {}, "payload")).body, "hello world");
     assert.equal((await request("GET", "/missing")).status, 404);
   } finally {
     child.kill();
