@@ -118,11 +118,11 @@ function directoryFallback(req, res, pathname, directory) {
         if (pathErr) return end(res, 404);
         if (!insideRoot(manifest)) return end(res, 403);
         fs.readFile(manifest, 'utf8', function(readErr, content) {
-        if (readErr) return end(res, 404);
-        let index;
-        try { index = JSON.parse(content); } catch (parseErr) { return end(res, 400); }
-        if (!index || !Array.isArray(index.files)) return end(res, 400);
-        streamBundle(req, res, directory, index.files);
+          if (readErr) return end(res, 404);
+          let index;
+          try { index = JSON.parse(content); } catch (parseErr) { return end(res, 400); }
+          if (!index || !Array.isArray(index.files)) return end(res, 400);
+          streamBundle(req, res, directory, index.files);
         });
       });
     });
