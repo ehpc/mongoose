@@ -4,6 +4,8 @@ on:
     paths:
       - 'examples/redis-todo/**'
       - 'package.json'
+      - '.mocharc.json'
+      - 'test/mocha.opts'
       - 'website.js'
       - 'docs/**'
       - 'test/document.unit.test.js'
@@ -83,10 +85,11 @@ jobs:
         with:
           node-version: '20'
       - run: npm install --ignore-scripts --no-audit
+      - run: npm install --prefix "$RUNNER_TEMP/mocha5" --no-save --ignore-scripts --no-audit mocha@5.2.0
       - uses: actions/setup-node@v4
         with:
           node-version: '4.9.1'
-      - run: ./node_modules/.bin/mocha --exit test/document.unit.test.js test/helpers/schema.getPath.test.js
+      - run: node "$RUNNER_TEMP/mocha5/node_modules/mocha/bin/mocha" --reporter dot --ui bdd --exit test/document.unit.test.js test/helpers/schema.getPath.test.js
   docs-build:
     runs-on: ubuntu-22.04
     steps:
