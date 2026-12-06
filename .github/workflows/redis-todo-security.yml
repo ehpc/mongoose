@@ -32,14 +32,14 @@ jobs:
     runs-on: ubuntu-22.04
     services:
       mongo:
-        image: mongo:6.0
+        image: mongo:6.0@sha256:268eb517abcb8a1bb4cf5f290ec2ac37185e78bfb62e7111576bbb3d8b092456
         ports:
           - 27017:27017
         options: >-
           --health-cmd "mongosh --quiet --eval \"db.adminCommand({ping:1})\""
           --health-interval 5s --health-timeout 5s --health-retries 12
       redis:
-        image: redis:7
+        image: redis:7@sha256:db5f4f7bb77caf012de2902f3b4667ff020a9e6b67e4216a027b58f72ba90eb4
         ports:
           - 6379:6379
         options: >-
@@ -60,7 +60,7 @@ jobs:
     runs-on: ubuntu-22.04
     services:
       mongo:
-        image: mongo:6.0
+        image: mongo:6.0@sha256:268eb517abcb8a1bb4cf5f290ec2ac37185e78bfb62e7111576bbb3d8b092456
         ports:
           - 27017:27017
         options: >-
@@ -84,7 +84,7 @@ jobs:
     runs-on: ubuntu-22.04
     services:
       mongo:
-        image: mongo:6.0
+        image: mongo:6.0@sha256:268eb517abcb8a1bb4cf5f290ec2ac37185e78bfb62e7111576bbb3d8b092456
         ports:
           - 27017:27017
         options: >-
@@ -113,7 +113,7 @@ jobs:
     runs-on: ubuntu-22.04
     services:
       mongo:
-        image: mongo:6.0
+        image: mongo:6.0@sha256:268eb517abcb8a1bb4cf5f290ec2ac37185e78bfb62e7111576bbb3d8b092456
         ports:
           - 27017:27017
         options: >-
@@ -181,7 +181,7 @@ jobs:
         mode: [single, repl, sharded]
     services:
       mongo:
-        image: mongo:4.2
+        image: mongo:4.2@sha256:e43605102083aca04677b02446d9289ef495b0e97251d298c9840abe1f0256a1
         options: >-
           --health-cmd "mongo --quiet --eval \"db.adminCommand({ping:1})\""
           --health-interval 5s --health-timeout 5s --health-retries 12
